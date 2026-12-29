@@ -177,6 +177,26 @@ class V2(unittest.TestCase):
         self.assertEqual(p["requests_per_objective"], 1.2)
         self.assertIsNotNone(p["max_rss"])
 
+    def test_max_rss_windows_peak_working_set(self):
+        # Windows has no resource module: _max_rss must use psapi
+        # GetProcessMemoryInfo PeakWorkingSetSize, not return None.
+        import ctypes
+        from unittest import mock
+        import pawtalon.v2 as v2
+        def fake_get_info(handle, counters_ptr, cb):
+            counters_ptr._obj.PeakWorkingSetSize = 12345678
+            return 1
+        fake_kernel32 = mock.Mock()
+        fake_kernel32.GetCurrentProcess.return_value = 1
+        fake_psapi = mock.Mock()
+        fake_psapi.GetProcessMemoryInfo.side_effect = fake_get_info
+        def fake_windll(name, use_last_error=False):
+            return fake_kernel32 if name == "kernel32" else fake_psapi
+        with mock.patch.object(v2.sys, "platform", "win32"), \
+                mock.patch.object(ctypes, "WinDLL", fake_windll, create=True):
+            self.assertEqual(v2._max_rss(),
+                             {"value": 12345678, "unit": "bytes"})
+
 if __name__ == "__main__":
     unittest.main()
 
