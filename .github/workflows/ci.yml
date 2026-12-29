@@ -1,0 +1,40 @@
+name: ci
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Build package
+        run: python build-package.py
+      - name: Packaged V3 smoke
+        shell: bash
+        run: |
+          mkdir -p keys runs
+          python dist/pawtalon.pyz --v3 --create-auth ci-owner > auth.json
+          python dist/pawtalon.pyz --v3 --run-dir runs/ci-smoke --key-file keys/ci.key --auth-record auth.json --config config.v3.example.json --progress
+          python - <<'PY'
+          import json
+          s=json.load(open("runs/ci-smoke/summary.json"))
+          print(json.dumps(s,indent=2))
+          assert s["status"]=="complete", s
+          assert s["proven"]==40 and s["planted"]==40, s
+          assert s["false_alarms"]==0 and s["confounder_claims"]==0, s
+          assert s["inconclusive"]==16, s
+          assert s["requests_used"]==144 and s["request_cap"]==200, s
+          assert s["scope_failures"]==0 and s["secret_failures"]==0, s
+          assert all(s["gates"].values()), s
+          print("V3 SMOKE PASS 40/40 proven, 0 false alarms, 0 confounder claims")
+          PY
