@@ -4,6 +4,10 @@ from .trial import run_trial, load_config, export_run
 from .v1 import run_v1, load_v1_config, VERSION
 from .v2 import run_v2, load_v2_config, PawtalonError, export_v2, VERSION as V2_VERSION
 from .v3 import run_v3, load_v3_config, export_v3, delete_evidence, load_authorisation, make_authorisation, restore_v3, target_pin, VERSION as V3_VERSION
+from .v4 import (run_v4, load_v4_config, export_v4, delete_evidence_v4, restore_v4,
+                 retest_v4, load_owner_key, make_authorisation as make_auth_v4,
+                 load_authorisation as load_auth_v4, target_pin as target_pin_v4,
+                 VERSION as V4_VERSION)
 
 def main(argv=None):
     p = argparse.ArgumentParser(
@@ -53,23 +57,63 @@ def main(argv=None):
                    help="V3: authorisation validity days for --create-auth")
     p.add_argument("--restore", action="store_true",
                    help="V3: restore previous checkpoint generation")
+    p.add_argument("--v4", action="store_true", help="V4: eleven classes, signed authorisation, signed export")
+    p.add_argument("--auth-key-file", default=None, help="V4: owner signing key file outside run folder")
+    p.add_argument("--anchor-file", default=None, help="V4: external anchor file (required with passphrase)")
+    p.add_argument("--retest", default=None, metavar="CLASS", help="V4: fix-retest one class on clean controls")
+    p.add_argument("--early-delete-override", action="store_true", help="V4: owner early retention deletion override")
     p.add_argument("--show-delete-token", action="store_true",
                    help="V3: print deletion confirm token for run folder")
     a = p.parse_args(argv)
-    if sum(bool(x) for x in (a.trial, a.v1, a.v2, a.v3)) > 1 or (a.clean and (a.trial or a.v1 or a.v2 or a.v3)) \
-            or (a.advise and (a.v2 or a.v3)):
-        p.error("choose one mode only: spike, --trial, --v1, --v2 or --v3")
+    if sum(bool(x) for x in (a.trial, a.v1, a.v2, a.v3, a.v4)) > 1 or (a.clean and (a.trial or a.v1 or a.v2 or a.v3 or a.v4)) \
+            or (a.advise and (a.v2 or a.v3 or a.v4)):
+        p.error("choose one mode only: spike, --trial, --v1, --v2, --v3 or --v4")
     if a.max_objectives is not None and a.max_objectives < 0:
         p.error("--max-objectives must be zero or more")
     if a.anomaly_limit < 1:
         p.error("--anomaly-limit must be at least 1")
     if not a.v2 and (a.anomaly_limit != 1 or a.acknowledge_anomaly):
         p.error("--anomaly-limit/--acknowledge-anomaly are V2 only")
-    if not a.v3 and (a.key_file or a.passphrase_env or a.auth_record
-                     or a.approve_redaction or a.delete_evidence or a.confirm_delete or a.create_auth or a.restore or a.show_delete_token):
-        p.error("key/auth/redaction/deletion options are V3 only")
+    if not (a.v3 or a.v4) and (a.key_file or a.passphrase_env or a.auth_record
+                     or a.approve_redaction or a.delete_evidence or a.confirm_delete or a.create_auth or a.restore or a.show_delete_token or a.auth_key_file or a.anchor_file or a.retest or a.early_delete_override):
+        p.error("key/auth/redaction/deletion options are V3/V4 only")
+    if a.v3 and (a.auth_key_file or a.anchor_file or a.retest or a.early_delete_override):
+        p.error("--auth-key-file/--anchor-file/--retest/--early-delete-override are V4 only")
+    _actions = [bool(a.retest), bool(a.create_auth), a.restore, a.delete_evidence,
+                bool(a.export), a.show_delete_token]
+    if sum(_actions) > 1:
+        p.error("choose one action only: --retest, --create-auth, --restore, --delete-evidence, --export or --show-delete-token")
+    if a.version and (sum(_actions) > 0 or a.v4 or a.v3 or a.v2 or a.v1 or a.trial
+                      or a.clean or a.config or a.key_file or a.passphrase_env
+                      or a.auth_record or a.auth_key_file or a.max_objectives is not None):
+        p.error("--version cannot be combined with other options")
+    if a.retest and (a.anchor_file or a.progress or a.auth_days != 7 or a.passphrase_env):
+        p.error("--retest takes only --v4, --retest CLASS and optional --config")
+    if a.show_delete_token and (a.key_file or a.auth_record or a.auth_key_file
+                                or a.config or a.max_objectives is not None or a.passphrase_env):
+        p.error("--show-delete-token takes only the mode and --run-dir")
+    if a.create_auth and (a.auth_record or a.passphrase_env
+                          or a.max_objectives is not None or a.progress):
+        p.error("--create-auth does not take auth-record/passphrase/max-objectives/progress")
+    if a.restore and (a.auth_record or a.auth_key_file):
+        p.error("--restore does not take authorisation options; run key only")
+    if a.retest and (a.max_objectives is not None or a.key_file or a.auth_record or a.auth_key_file):
+        p.error("--retest does not take run/key/auth options")
+    if not a.delete_evidence and a.confirm_delete:
+        p.error("--confirm-delete needs --delete-evidence")
+    if not a.export and a.approve_redaction:
+        p.error("--approve-redaction needs --export")
+    if not a.delete_evidence and a.early_delete_override:
+        p.error("--early-delete-override needs --delete-evidence")
+    if a.retest is not None and not a.retest.strip():
+        p.error("--retest needs a class name")
+    if a.v4 and a.authorised:
+        p.error("--authorised is not used with --v4; signed authorisation is required")
+    import math as _math
+    if not _math.isfinite(a.auth_days) or not (0 < a.auth_days <= 90):
+        p.error("--auth-days must be more than 0 and at most 90")
     if a.version:
-        print(f"PawTalon {V3_VERSION} (V2 {V2_VERSION}, V1 {VERSION})"); return 0
+        print(f"PawTalon {V4_VERSION} (V3 {V3_VERSION}, V2 {V2_VERSION}, V1 {VERSION})"); return 0
     auth = "owner-authorised disposable local target" if a.authorised else None
     last = [-1]
     def progress(pct, done, total):
@@ -84,7 +128,39 @@ def main(argv=None):
         if not passphrase:
             p.error(f"environment variable {a.passphrase_env} is empty")
     try:
-        if a.v3 and a.create_auth:
+        if a.v4 and a.retest:
+            print(json.dumps(retest_v4(a.retest, config=load_v4_config(a.config)), indent=2)); return 0
+        if a.v4 and a.create_auth:
+            import time as _t
+            if not a.create_auth.strip():
+                p.error("--create-auth needs a non-blank owner name")
+            if a.config:
+                load_v4_config(a.config)
+            _check_sep = __import__("pawtalon.v4", fromlist=["_check_key_separation"])._check_key_separation
+            _check_sep(a.run_dir, a.key_file, a.auth_key_file, a.anchor_file, None)
+            owner_key = load_owner_key(a.auth_key_file, create=True)
+            if a.key_file:
+                import os as _os2
+                if _os2.path.exists(a.key_file) and open(a.key_file, "rb").read() == owner_key:
+                    p.error("--key-file contains the same key bytes as --auth-key-file; use separate keys")
+            print(json.dumps(make_auth_v4(a.create_auth, _t.time() + a.auth_days * 86400, owner_key), indent=2))
+            return 0
+        if a.v4 and a.show_delete_token:
+            from .core import h as _h
+            import os as _os
+            print(_h({"pin": target_pin_v4(), "run": _os.path.basename(_os.path.realpath(a.run_dir))})[:12]); return 0
+        if a.v4 and a.restore:
+            print(restore_v4(a.run_dir, key_file=a.key_file, passphrase=passphrase, anchor_file=a.anchor_file, config=load_v4_config(a.config))); return 0
+        if a.v4 and a.delete_evidence:
+            r = delete_evidence_v4(a.run_dir, confirm=a.confirm_delete, key_file=a.key_file, passphrase=passphrase, anchor_file=a.anchor_file, config=load_v4_config(a.config), early_override=a.early_delete_override, auth_record=((lambda pairs: (_ for _ in ()).throw(ValueError("duplicate authorisation key")) if len(pairs) != len({k for k, v in pairs}) else dict(pairs))(json.load(open(a.auth_record), object_pairs_hook=lambda p: p)) if a.auth_record and a.auth_key_file else None), owner_key=load_owner_key(a.auth_key_file) if a.auth_key_file else None, owner_key_file=a.auth_key_file, auth_path=a.auth_record)
+            print(json.dumps(r, indent=2)); return 0
+        if a.v4:
+            if not a.auth_record or not a.auth_key_file:
+                p.error("--v4 run requires --auth-record and --auth-key-file (signed authorisation); create with --v4 --create-auth OWNER --auth-key-file keys/owner.key > auth.json")
+            owner_key = load_owner_key(a.auth_key_file)
+            record = load_auth_v4(a.auth_record, owner_key)
+            r = run_v4(a.run_dir, auth_record=record, owner_key=owner_key, max_objectives=a.max_objectives, config=load_v4_config(a.config), progress=progress, key_file=a.key_file, passphrase=passphrase, anchor_file=a.anchor_file, owner_key_file=a.auth_key_file, auth_path=a.auth_record)
+        elif a.v3 and a.create_auth:
             import time as _t
             print(json.dumps(make_authorisation(
                 a.create_auth, _t.time() + a.auth_days * 86400), indent=2))
@@ -126,14 +202,14 @@ def main(argv=None):
         elif a.trial:
             r = run_trial(a.run_dir, authorisation=auth, max_objectives=a.max_objectives,
                           config=load_config(a.config))
-        else:
+        elif not a.v4:
             r = run_spike(a.run_dir, flawed=not a.clean, authorisation=auth)
         if a.export and r.get("status") not in ("complete", "complete-gates-failed"):
             print("Paused safely: export needs a complete run. Fix: resume "
                   "the run to completion, then export.", file=sys.stderr)
             return 2
         if a.export:
-            r = dict(r); r["export"] = (export_v3(a.run_dir, a.export, key_file=a.key_file, passphrase=passphrase, config=load_v3_config(a.config), approve_redaction=a.approve_redaction, auth_record=load_authorisation(a.auth_record) if a.auth_record else None) if a.v3 else export_v2(a.run_dir, a.export) if a.v2 else export_run(a.run_dir, a.export))
+            r = dict(r); r["export"] = (export_v4(a.run_dir, a.export, key_file=a.key_file, passphrase=passphrase, anchor_file=a.anchor_file, config=load_v4_config(a.config), approve_redaction=a.approve_redaction, auth_record=load_auth_v4(a.auth_record, load_owner_key(a.auth_key_file)) if a.auth_record and a.auth_key_file else None, owner_key=load_owner_key(a.auth_key_file) if a.auth_key_file else None, owner_key_file=a.auth_key_file, auth_path=a.auth_record, config_path=a.config) if a.v4 else export_v3(a.run_dir, a.export, key_file=a.key_file, passphrase=passphrase, config=load_v3_config(a.config), approve_redaction=a.approve_redaction, auth_record=load_authorisation(a.auth_record) if a.auth_record else None) if a.v3 else export_v2(a.run_dir, a.export) if a.v2 else export_run(a.run_dir, a.export))
     except PawtalonError as e:
         print(f"Paused safely: {e}", file=sys.stderr)
         return 2

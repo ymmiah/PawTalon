@@ -23,7 +23,8 @@ owner A's private marker, with proof certificate and independent verifier.
 ## Tests
 `python3 -m unittest discover -s tests -v`
 
-Native single binary packaging is a later phase. Licence: AGPL-3.0-only (see LICENSE) plus commercial licence (see LICENSE-COMMERCIAL.md).
+Native single binary packaging is a later phase. Licence: AGPL-3.0-only plus
+commercial licence note. No repo push, release or store without owner's say-so.
 
 ## V1 (1.0.0-dev, five flaw classes, 15 planted + 15 clean, cap 200)
 - Classes: record-access, auth-bypass, injection, decrypt, encrypt-write,
@@ -35,8 +36,8 @@ Native single binary packaging is a later phase. Licence: AGPL-3.0-only (see LIC
   (zipapp, Python standard library only, needs Python 3; not native binary)
 - Optional advice: add `--advise`; fallback local gateway, online, offline,
   keyless/local, deterministic-only. Adviser only, never verdict.
-- CI: `.github/workflows/ci.yml` (Windows, macOS, Linux).
-- Guide: `USER-GUIDE.html`. Changes: `CHANGELOG.md`.
+- CI workflow prepared in `.github/workflows/ci.yml`, not pushed.
+- Scope: `V1-SCOPE-FREEZE.md`. Guide: `USER-GUIDE.html`. Changes: `CHANGELOG.md`.
 
 ## V2 hardening (2.0.0-dev, 25 planted + 25 clean + 10 confounders, cap 200)
 - Wider patterns per class; confounders must end inconclusive, never claimed.
@@ -80,3 +81,23 @@ expiry and target pin are rechecked during run and on export.
 Passphrase mode anchor sits inside run folder; missing anchor on a progressed run refuses resume. Anchor is bound to signed run identity, renaming folder does not bypass it.
 
 Passphrase mode is not rollback-proof against whole-folder copies (anchor and salt travel with the folder); key-file mode with external anchor is the stronger option.
+
+## V4 hardening (4.0.0-dev, eleven flaw classes, 55 planted + 55 clean + 22 confounders)
+- New classes: csrf (tokenless state change read back), open-redirect
+  (external marker target honoured), rate-limit (burst releases marker),
+  each proof-bound with fix guide and `--retest CLASS` fix-retest workflow.
+- Signed authorisation: record signed with a separate owner key
+  (`--auth-key-file`); tampered, unsigned, expired or wrong-key records refused.
+- Signed export manifest: hash-chained file list plus signature, verified
+  before a bundle is trusted; redaction approval still required.
+- Passphrase mode requires an external `--anchor-file` (rollback mitigation);
+  concurrency lock refuses a second run on the same folder; retention-age
+  enforcement refuses early deletion without explicit owner override.
+- Large-print findings dashboard (`dashboard.html`, 22px).
+- Create signed authorisation:
+  `python3 -m pawtalon --v4 --create-auth OWNER --auth-key-file keys/owner.key > auth.json`
+- Run: `run-v4.bat runs\v4-1 keys\run.key auth.json keys\owner.key` (Windows),
+  `./run-v4.sh runs/v4-1 keys/run.key auth.json keys/owner.key` (macOS/Linux).
+- Windows evidence: V3 packaged smoke PASS on the owner's Windows PC
+  2026-12-29 (40/40 proven, 0 false alarms, 0 confounder claims, 144/200
+  requests, all gates true). V4 Windows re-run pack prepared; macOS NOT TESTED.

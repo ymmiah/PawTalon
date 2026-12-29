@@ -31,3 +31,12 @@
 - Key separation (external key file or owner passphrase), exact-deadline
   boundary refusal, authorisation expiry + target pinning, budget
   profiles, redaction review approval before export, retention deletion.
+
+## 4.0.0-dev V4 — 29 December 2026
+- Eleven flaw classes (added csrf, open-redirect, rate-limit), 55/55/22
+  objectives, 192/200 requests, confounders inconclusive, never claimed.
+- Signed authorisation (owner key), signed export manifest with verifier,
+  external anchor required for passphrase mode, concurrency lock,
+  retention-age enforcement, corrupt-checkpoint fuzz hardening,
+  target trust-boundary hardening, large-print dashboard, fix-retest command.
+- V3 Windows smoke PASS recorded (owner PC, 40/40, 0 false alarms).
