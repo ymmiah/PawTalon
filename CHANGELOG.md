@@ -1,0 +1,33 @@
+# Changelog
+
+## 2.0.0-dev — 29 December 2026
+- V2 hardening: 5 planted + 5 clean + 2 confounder objectives per class
+  (60 total); inconclusive confounder evidence is never claimed.
+- Encrypted calibration at rest, checkpoint backup generation/restore,
+  zero-trust verification per objective, anomaly alerts/isolation,
+  lookalike-host refusal, signed plan, plain errors, progress /100,
+  measured performance, canonical V2 export.
+
+## 1.0.0-dev — 28 December 2026
+- Five flaw classes with proof standards and fix guides: record-access,
+  auth-bypass, injection, decrypt, encrypt-write. 3 planted + 3 clean each.
+- Provider-failure fallback chain with checkpoint around every model call,
+  combined token cap, payload secret refusal, deterministic-only finish.
+- Single-file package build, per-OS run scripts, CI workflow prepared
+  locally (not pushed), V1 config example, large-print user guide.
+- Three clean-reset V1 runs, packaged Linux smoke with pause/resume.
+
+## Trial — 28 December 2026
+- 10 planted + 10 clean record-access patterns, three clean-reset runs,
+  10/10 proven, 0/10 false alarms each, config, HTML/JSON, export, scripts.
+
+## Spike — 28 December 2026
+- 4 planted record-access flaws proven 4/4, clean control 0, checkpoint
+  resume, scope gate, guard, evidence chain, proof engine, verifier.
+
+## 3.0.0-dev V3
+- Eight flaw classes (added privilege-escalation, session-fixation,
+  file-upload), 40/40/16 objectives, confounders inconclusive.
+- Key separation (external key file or owner passphrase), exact-deadline
+  boundary refusal, authorisation expiry + target pinning, budget
+  profiles, redaction review approval before export, retention deletion.

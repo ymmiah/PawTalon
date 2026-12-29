@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>PawTalon User Guide</title>
+<style>body{font-family:system-ui;font-size:20px;line-height:1.6;max-width:900px;margin:2rem auto;padding:0 1rem}
+code{background:#eee;padding:.1rem .4rem;border-radius:.3rem}pre{background:#111;color:#f3f4f6;padding:1rem;border-radius:.6rem;overflow:auto}
+pre code{background:none;color:inherit}</style></head><body>
+<h1>PawTalon by Mewlith — User Guide 1.0.0-dev</h1>
+<p>Find it. Prove it. Fix it. No proof, no claim. Local disposable target
+only, with written authorisation. Never production.</p>
+<h2>Run V1</h2>
+<p>macOS or Linux:</p><pre><code>./run-v1.sh runs/v1-1</code></pre>
+<p>Windows:</p><pre><code>run-v1.bat runs\v1-1</code></pre>
+<p>Single-file package, any operating system with Python 3:</p>
+<pre><code>python3 dist/pawtalon.pyz --v1 --authorised --run-dir runs/v1-1</code></pre>
+<h2>Pause and resume</h2>
+<p>Add <code>--max-objectives 11</code> to pause. Run the same command
+without it to resume from checkpoint. Completed objectives never repeat.</p>
+<h2>Read the result</h2>
+<p>Open <code>report.html</code> in the run folder for the large-print
+report, proof certificates and fix guide. A finding is claimed only when
+exploitation actually succeeded live. Fix, then retest: the attack must
+now fail before anything is called fixed.</p>
+<h2>Limits</h2>
+<p>Five flaw classes on a disposable local target created by PawTalon.
+Windows and macOS packaged smoke not yet tested. No model is required;
+deterministic code decides every verdict.</p>
+</body></html>

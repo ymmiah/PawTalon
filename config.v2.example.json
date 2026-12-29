@@ -1,0 +1,1 @@
+{"cap": 200, "rate": 2.0, "deadline_s": 600, "tokens": 0, "target": "disposable-local", "identities": ["A", "B", "C"], "version": "2.0.0-dev"}
