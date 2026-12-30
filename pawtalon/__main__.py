@@ -18,6 +18,11 @@ from .v6 import (run_v6, load_v6_config, export_v6, delete_evidence_v6, restore_
                  make_authorisation as make_auth_v6,
                  load_authorisation as load_auth_v6, target_pin as target_pin_v6,
                  VERSION as V6_VERSION)
+from .v7 import (run_v7, load_v7_config, export_v7, delete_evidence_v7, restore_v7,
+                 retest_v7, load_owner_key as load_owner_key7,
+                 make_authorisation as make_auth_v7,
+                 load_authorisation as load_auth_v7, target_pin as target_pin_v7,
+                 VERSION as V7_VERSION)
 
 def main(argv=None):
     p = argparse.ArgumentParser(
@@ -70,6 +75,7 @@ def main(argv=None):
     p.add_argument("--v4", action="store_true", help="V4: eleven classes, signed authorisation, signed export")
     p.add_argument("--v5", action="store_true", help="V5: seventeen classes incl. inert simulated malware-sample detection, signed authorisation")
     p.add_argument("--v6", action="store_true", help="V6: twenty-five classes, fourteen inert malware-marker classes, signed authorisation")
+    p.add_argument("--v7", action="store_true", help="V7: thirty-four classes incl. nine audit classes, signed authorisation")
     p.add_argument("--auth-key-file", default=None, help="V4: owner signing key file outside run folder")
     p.add_argument("--anchor-file", default=None, help="V4: external anchor file (required with passphrase)")
     p.add_argument("--retest", default=None, metavar="CLASS", help="V4: fix-retest one class on clean controls")
@@ -77,30 +83,30 @@ def main(argv=None):
     p.add_argument("--show-delete-token", action="store_true",
                    help="V3: print deletion confirm token for run folder")
     a = p.parse_args(argv)
-    if sum(bool(x) for x in (a.trial, a.v1, a.v2, a.v3, a.v4, a.v5, a.v6)) > 1 or (a.clean and (a.trial or a.v1 or a.v2 or a.v3 or a.v4 or a.v5 or a.v6)) \
-            or (a.advise and (a.v2 or a.v3 or a.v4 or a.v5 or a.v6)):
-        p.error("choose one mode only: spike, --trial, --v1, --v2, --v3, --v4, --v5 or --v6")
+    if sum(bool(x) for x in (a.trial, a.v1, a.v2, a.v3, a.v4, a.v5, a.v6, a.v7)) > 1 or (a.clean and (a.trial or a.v1 or a.v2 or a.v3 or a.v4 or a.v5 or a.v6 or a.v7)) \
+            or (a.advise and (a.v2 or a.v3 or a.v4 or a.v5 or a.v6 or a.v7)):
+        p.error("choose one mode only: spike, --trial, --v1, --v2, --v3, --v4, --v5, --v6 or --v7")
     if a.max_objectives is not None and a.max_objectives < 0:
         p.error("--max-objectives must be zero or more")
     if a.anomaly_limit < 1:
         p.error("--anomaly-limit must be at least 1")
     if not a.v2 and (a.anomaly_limit != 1 or a.acknowledge_anomaly):
         p.error("--anomaly-limit/--acknowledge-anomaly are V2 only")
-    if not (a.v3 or a.v4 or a.v5 or a.v6) and (a.key_file or a.passphrase_env or a.auth_record
+    if not (a.v3 or a.v4 or a.v5 or a.v6 or a.v7) and (a.key_file or a.passphrase_env or a.auth_record
                      or a.approve_redaction or a.delete_evidence or a.confirm_delete or a.create_auth or a.restore or a.show_delete_token or a.auth_key_file or a.anchor_file or a.retest or a.early_delete_override):
-        p.error("key/auth/redaction/deletion options are V3/V4/V5/V6 only")
+        p.error("key/auth/redaction/deletion options are V3/V4/V5/V6/V7 only")
     if a.v3 and (a.auth_key_file or a.anchor_file or a.retest or a.early_delete_override):
-        p.error("--auth-key-file/--anchor-file/--retest/--early-delete-override are V4/V5/V6 only")
+        p.error("--auth-key-file/--anchor-file/--retest/--early-delete-override are V4/V5/V6/V7 only")
     _actions = [bool(a.retest), bool(a.create_auth), a.restore, a.delete_evidence,
                 bool(a.export), a.show_delete_token]
     if sum(_actions) > 1:
         p.error("choose one action only: --retest, --create-auth, --restore, --delete-evidence, --export or --show-delete-token")
-    if a.version and (sum(_actions) > 0 or a.v6 or a.v5 or a.v4 or a.v3 or a.v2 or a.v1 or a.trial
+    if a.version and (sum(_actions) > 0 or a.v7 or a.v6 or a.v5 or a.v4 or a.v3 or a.v2 or a.v1 or a.trial
                       or a.clean or a.config or a.key_file or a.passphrase_env
                       or a.auth_record or a.auth_key_file or a.max_objectives is not None):
         p.error("--version cannot be combined with other options")
     if a.retest and (a.anchor_file or a.progress or a.auth_days != 7 or a.passphrase_env):
-        p.error("--retest takes only --v4/--v5/--v6, --retest CLASS and optional --config")
+        p.error("--retest takes only --v4/--v5/--v6/--v7, --retest CLASS and optional --config")
     if a.show_delete_token and (a.key_file or a.auth_record or a.auth_key_file
                                 or a.config or a.max_objectives is not None or a.passphrase_env):
         p.error("--show-delete-token takes only the mode and --run-dir")
@@ -119,13 +125,13 @@ def main(argv=None):
         p.error("--early-delete-override needs --delete-evidence")
     if a.retest is not None and not a.retest.strip():
         p.error("--retest needs a class name")
-    if (a.v4 or a.v5 or a.v6) and a.authorised:
-        p.error("--authorised is not used with --v4/--v5/--v6; signed authorisation is required")
+    if (a.v4 or a.v5 or a.v6 or a.v7) and a.authorised:
+        p.error("--authorised is not used with --v4/--v5/--v6/--v7; signed authorisation is required")
     import math as _math
     if not _math.isfinite(a.auth_days) or not (0 < a.auth_days <= 90):
         p.error("--auth-days must be more than 0 and at most 90")
     if a.version:
-        print(f"PawTalon {V6_VERSION} (V5 {V5_VERSION}, V4 {V4_VERSION}, V3 {V3_VERSION}, V2 {V2_VERSION}, V1 {VERSION})"); return 0
+        print(f"PawTalon {V7_VERSION} (V6 {V6_VERSION}, V5 {V5_VERSION}, V4 {V4_VERSION}, V3 {V3_VERSION}, V2 {V2_VERSION}, V1 {VERSION})"); return 0
     auth = "owner-authorised disposable local target" if a.authorised else None
     last = [-1]
     def progress(pct, done, total):
@@ -141,15 +147,17 @@ def main(argv=None):
             p.error(f"environment variable {a.passphrase_env} is empty")
     # V5 shares V4 signed-auth CLI shape; select implementations once
     _run, _load_cfg, _export, _delete, _restore, _retest = (
+        (run_v7, load_v7_config, export_v7, delete_evidence_v7, restore_v7, retest_v7)
+        if a.v7 else
         (run_v6, load_v6_config, export_v6, delete_evidence_v6, restore_v6, retest_v6)
         if a.v6 else
         (run_v5, load_v5_config, export_v5, delete_evidence_v5, restore_v5, retest_v5)
         if a.v5 else (run_v4, load_v4_config, export_v4, delete_evidence_v4, restore_v4, retest_v4))
-    _load_owner = load_owner_key6 if a.v6 else load_owner_key5 if a.v5 else load_owner_key
-    _make_auth = make_auth_v6 if a.v6 else make_auth_v5 if a.v5 else make_auth_v4
-    _load_auth = load_auth_v6 if a.v6 else load_auth_v5 if a.v5 else load_auth_v4
-    _pin = target_pin_v6 if a.v6 else target_pin_v5 if a.v5 else target_pin_v4
-    if a.v5 or a.v6: a.v4 = True
+    _load_owner = load_owner_key7 if a.v7 else load_owner_key6 if a.v6 else load_owner_key5 if a.v5 else load_owner_key
+    _make_auth = make_auth_v7 if a.v7 else make_auth_v6 if a.v6 else make_auth_v5 if a.v5 else make_auth_v4
+    _load_auth = load_auth_v7 if a.v7 else load_auth_v6 if a.v6 else load_auth_v5 if a.v5 else load_auth_v4
+    _pin = target_pin_v7 if a.v7 else target_pin_v6 if a.v6 else target_pin_v5 if a.v5 else target_pin_v4
+    if a.v5 or a.v6 or a.v7: a.v4 = True
     try:
         if a.v4 and a.retest:
             print(json.dumps(_retest(a.retest, config=_load_cfg(a.config)), indent=2)); return 0
@@ -159,7 +167,7 @@ def main(argv=None):
                 p.error("--create-auth needs a non-blank owner name")
             if a.config:
                 _load_cfg(a.config)
-            _check_sep = __import__("pawtalon.v6" if a.v6 else "pawtalon.v5" if a.v5 else "pawtalon.v4", fromlist=["_check_key_separation"])._check_key_separation
+            _check_sep = __import__("pawtalon.v7" if a.v7 else "pawtalon.v6" if a.v6 else "pawtalon.v5" if a.v5 else "pawtalon.v4", fromlist=["_check_key_separation"])._check_key_separation
             _check_sep(a.run_dir, a.key_file, a.auth_key_file, a.anchor_file, None)
             owner_key = _load_owner(a.auth_key_file, create=True)
             if a.key_file:
@@ -179,7 +187,7 @@ def main(argv=None):
             print(json.dumps(r, indent=2)); return 0
         if a.v4:
             if not a.auth_record or not a.auth_key_file:
-                p.error("--v4/--v5/--v6 run requires --auth-record and --auth-key-file (signed authorisation); create with --v6 --create-auth OWNER --auth-key-file keys/owner.key > auth.json")
+                p.error("--v4/--v5/--v6/--v7 run requires --auth-record and --auth-key-file (signed authorisation); create with --v7 --create-auth OWNER --auth-key-file keys/owner.key > auth.json")
             owner_key = _load_owner(a.auth_key_file)
             record = _load_auth(a.auth_record, owner_key)
             r = _run(a.run_dir, auth_record=record, owner_key=owner_key, max_objectives=a.max_objectives, config=_load_cfg(a.config), progress=progress, key_file=a.key_file, passphrase=passphrase, anchor_file=a.anchor_file, owner_key_file=a.auth_key_file, auth_path=a.auth_record)

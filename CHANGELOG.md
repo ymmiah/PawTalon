@@ -60,3 +60,11 @@
 - Guard request-cap ceiling raised 300 to 400 for V6 profiles.
 - Speed: Guard HTTP opener cached (was rebuilding SSL context per request);
   V6 pacing standard 5/s, fast-local 25/s, gentle unchanged 1/s.
+
+## 7.0.0-dev V7 — 30 December 2026
+- Thirty-four classes (added price-tamper, negative-quantity, fake-payment,
+  coupon-replay, signup-role, login-code-guess, prompt-injection,
+  stored-xss-username, env-exposure), 170/170/68 objectives, 564/600 requests.
+- Covers the 14 audit checks with existing classes; deterministic local
+  logic, 0 tokens, no LLM/AI API needed, disposable target only.
+- Guard request-cap ceiling raised 400 to 600 for V7 profiles.

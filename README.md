@@ -138,3 +138,19 @@ Passphrase mode is not rollback-proof against whole-folder copies (anchor and sa
   per request; V6 local pacing standard 5/s, fast-local 25/s, gentle 1/s.
   Proof rules unchanged; cap raised for the wider class set.
 - Kernel, firmware, bootkit and boot-sector threats: NOT TESTED / NO CLAIM.
+
+## V7 audit-check slice (7.0.0-dev, thirty-four classes, 170 planted + 170 clean + 68 confounders, cap 600)
+- Nine new deterministic local classes: price-tamper, negative-quantity,
+  fake-payment, coupon-replay, signup-role, login-code-guess,
+  prompt-injection, stored-xss-username, env-exposure. Together with
+  existing classes they cover the 14 audit checks (admin route, ID change,
+  API key in browser, price edit, negative order, fake payment, redeem
+  100x, admin at signup, login-code guessing, AI instruction override,
+  script in username, non-photo upload, .env exposure, database query).
+- 0 tokens, no LLM or AI API needed: fixed marker logic in the disposable
+  local target only. No real payment, secret, credential or AI touched.
+- Create signed authorisation:
+  `python3 -m pawtalon --v7 --create-auth OWNER --auth-key-file keys/owner.key > auth.json`
+- Run: `run-v7.bat runs\v7-1 keys\run.key auth.json keys\owner.key` (Windows),
+  `./run-v7.sh runs/v7-1 keys/run.key auth.json keys/owner.key` (macOS/Linux).
+- Fix-retest: `python3 -m pawtalon --v7 --retest CLASS`.
