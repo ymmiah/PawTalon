@@ -16,25 +16,25 @@ jobs:
         with:
           python-version: "3.12"
       - name: Unit tests
-        run: python -m unittest discover -s tests -v
+        run: python tests/run_parallel.py --workers 4
       - name: Build package
         run: python build-package.py
-      - name: Packaged V5 smoke
+      - name: Packaged V6 smoke
         shell: bash
         run: |
           mkdir -p keys runs
-          python dist/pawtalon.pyz --v5 --create-auth ci-owner --auth-key-file keys/owner.key > auth.json
-          python dist/pawtalon.pyz --v5 --run-dir runs/ci-smoke --key-file keys/ci.key --auth-record auth.json --auth-key-file keys/owner.key --config config.v5.example.json --progress
+          python dist/pawtalon.pyz --v6 --create-auth ci-owner --auth-key-file keys/owner.key > auth.json
+          python dist/pawtalon.pyz --v6 --run-dir runs/ci-smoke --key-file keys/ci.key --auth-record auth.json --auth-key-file keys/owner.key --config config.v6.example.json --progress
           python - <<'PY'
           import json
           s=json.load(open("runs/ci-smoke/summary.json"))
           print(json.dumps(s,indent=2))
           assert s["status"]=="complete", s
-          assert s["proven"]==85 and s["planted"]==85, s
+          assert s["proven"]==125 and s["planted"]==125, s
           assert s["false_alarms"]==0 and s["confounder_claims"]==0, s
-          assert s["inconclusive"]==34, s
-          assert s["requests_used"]==288 and s["request_cap"]==300, s
+          assert s["inconclusive"]==50, s
+          assert s["requests_used"]==384 and s["request_cap"]==400, s
           assert s["scope_failures"]==0 and s["secret_failures"]==0, s
           assert all(s["gates"].values()), s
-          print("V5 SMOKE PASS 85/85 proven, 0 false alarms, 0 confounder claims")
+          print("V6 SMOKE PASS 125/125 proven, 0 false alarms, 0 confounder claims")
           PY
