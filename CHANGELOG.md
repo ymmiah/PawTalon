@@ -49,3 +49,14 @@
   no claim; containment fix plus retest sample blocked.
 - Guard request-cap ceiling raised 200 to 300 for V5 profiles; earlier modes
   keep their 200 caps.
+
+## 6.0.0-dev V6 — 30 December 2026
+- Twenty-five classes (added file-infector, email-worm, network-worm,
+  banker-overlay, locker-note, leakware-note, adware-inject, rat-command),
+  125/125/50 objectives, 384/400 requests, confounders inconclusive.
+- Fourteen inert malware-marker classes; never real malware. Remaining
+  mapped subtypes are the four never-claim layers (boot sector, kernel,
+  firmware, bootkit): NOT TESTED / NO CLAIM.
+- Guard request-cap ceiling raised 300 to 400 for V6 profiles.
+- Speed: Guard HTTP opener cached (was rebuilding SSL context per request);
+  V6 pacing standard 5/s, fast-local 25/s, gentle unchanged 1/s.

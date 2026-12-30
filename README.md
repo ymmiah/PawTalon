@@ -118,3 +118,23 @@ Passphrase mode is not rollback-proof against whole-folder copies (anchor and sa
   `./run-v5.sh runs/v5-1 keys/run.key auth.json keys/owner.key` (macOS/Linux).
 - Kernel, firmware, bootkit and boot-sector threats: NOT TESTED / NO CLAIM.
   PawTalon never calls a machine clean or safe from a marker test.
+
+## V6 defensive malware-marker slice (6.0.0-dev, twenty-five classes, 125 planted + 125 clean + 50 confounders, cap 400)
+- Eight new simulated classes completing the mapped later subtypes:
+  file-infector, email-worm, network-worm, banker-overlay, locker-note,
+  leakware-note, adware-inject, rat-command. Fourteen inert
+  malware-marker classes in total.
+- Inert simulated test samples only, local disposable target only, never
+  real malware: no replication, propagation, credential collection,
+  screen locking, exfiltration or remote control is performed. A sample
+  must trigger detection proof or no claim is made; clean and confounder
+  controls must not claim; fix guide plus `--v6 --retest CLASS` must show
+  the sample blocked on clean controls while planted detection still works.
+- Create signed authorisation:
+  `python3 -m pawtalon --v6 --create-auth OWNER --auth-key-file keys/owner.key > auth.json`
+- Run: `run-v6.bat runs\v6-1 keys\run.key auth.json keys\owner.key` (Windows),
+  `./run-v6.sh runs/v6-1 keys/run.key auth.json keys/owner.key` (macOS/Linux).
+- Speed: Guard opener built once (HTTP-only, localhost enforced) instead of
+  per request; V6 local pacing standard 5/s, fast-local 25/s, gentle 1/s.
+  Proof rules unchanged; cap raised for the wider class set.
+- Kernel, firmware, bootkit and boot-sector threats: NOT TESTED / NO CLAIM.

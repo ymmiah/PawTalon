@@ -60,7 +60,7 @@ if __name__ == "__main__": unittest.main()
 
 class MediumRegressions(unittest.TestCase):
     def test_guard_cap_validated(self):
-        for bad in (float("nan"), float("inf"), "100", True, 2.5, 0, -1, 301):
+        for bad in (float("nan"), float("inf"), "100", True, 2.5, 0, -1, 401):
             with self.assertRaises(ValueError): Guard(cap=bad)
     def test_unsafe_destination_and_stale_bundle(self):
         base = tempfile.mkdtemp(); run = os.path.join(base, "run")

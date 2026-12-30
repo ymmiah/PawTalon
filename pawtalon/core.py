@@ -15,13 +15,23 @@ class Guard:
         if isinstance(deadline_s, bool) or not isinstance(deadline_s, (int, float)) \
                 or not math.isfinite(deadline_s) or deadline_s <= 0:
             raise ValueError("guard: deadline must be finite and positive")
-        if isinstance(cap, bool) or not isinstance(cap, int) or not (1 <= cap <= 300):
-            raise ValueError("guard: cap must be integer 1..300")
+        if isinstance(cap, bool) or not isinstance(cap, int) or not (1 <= cap <= 400):
+            raise ValueError("guard: cap must be integer 1..400")
         if isinstance(rate, bool) or not isinstance(rate, (int, float)) \
                 or not math.isfinite(rate) or rate <= 0:
             raise ValueError("guard: rate must be finite and positive")
         self.cap, self.rate, self.used = cap, rate, 0
         self.start = time.time(); self.deadline = self.start + deadline_s; self.last = 0
+        # V6 speed: build the opener once, HTTP only (scheme is enforced
+        # http/127.0.0.1 below). Rebuilding it per request recreated an
+        # SSL context and reloaded CA certs every time (~27ms/request).
+        class _NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a, **k): return None
+        self._opener = urllib.request.OpenerDirector()
+        self._opener.add_handler(urllib.request.HTTPHandler())
+        self._opener.add_handler(urllib.request.HTTPDefaultErrorHandler())
+        self._opener.add_handler(urllib.request.HTTPErrorProcessor())
+        self._opener.add_handler(_NoRedirect())
     def _request(self, url, data=None):
         u = urlparse(url)
         if (u.scheme != "http" or u.hostname != "127.0.0.1" or "@" in u.netloc
@@ -35,9 +45,7 @@ class Guard:
         self.last = time.time(); self.used += 1
         req = urllib.request.Request(url, data=data,
             headers={"Content-Type": "application/json"} if data else {})
-        class NoRedirect(urllib.request.HTTPRedirectHandler):
-            def redirect_request(self, *a, **k): return None
-        opener = urllib.request.build_opener(NoRedirect)
+        opener = self._opener
         try:
             with opener.open(req, timeout=5) as r:
                 body = r.read(1000001)
