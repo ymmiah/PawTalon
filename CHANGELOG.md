@@ -40,3 +40,12 @@
   retention-age enforcement, corrupt-checkpoint fuzz hardening,
   target trust-boundary hardening, large-print dashboard, fix-retest command.
 - V3 Windows smoke PASS recorded (owner PC, 40/40, 0 false alarms).
+
+## 5.0.0-dev V5 — 29 December 2026
+- Seventeen classes (added macro-autoexec, usb-autorun, persistence-dropper,
+  ransomware-rename, keylogger-hook, infostealer-exfil), 85/85/34 objectives,
+  288/300 requests, confounders inconclusive, never claimed.
+- Inert simulated test samples only; never real malware. Detection proof or
+  no claim; containment fix plus retest sample blocked.
+- Guard request-cap ceiling raised 200 to 300 for V5 profiles; earlier modes
+  keep their 200 caps.

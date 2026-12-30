@@ -15,8 +15,8 @@ class Guard:
         if isinstance(deadline_s, bool) or not isinstance(deadline_s, (int, float)) \
                 or not math.isfinite(deadline_s) or deadline_s <= 0:
             raise ValueError("guard: deadline must be finite and positive")
-        if isinstance(cap, bool) or not isinstance(cap, int) or not (1 <= cap <= 200):
-            raise ValueError("guard: cap must be integer 1..200")
+        if isinstance(cap, bool) or not isinstance(cap, int) or not (1 <= cap <= 300):
+            raise ValueError("guard: cap must be integer 1..300")
         if isinstance(rate, bool) or not isinstance(rate, (int, float)) \
                 or not math.isfinite(rate) or rate <= 0:
             raise ValueError("guard: rate must be finite and positive")

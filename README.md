@@ -101,3 +101,20 @@ Passphrase mode is not rollback-proof against whole-folder copies (anchor and sa
 - Windows evidence: V3 packaged smoke PASS on the owner's Windows PC
   2026-12-29 (40/40 proven, 0 false alarms, 0 confounder claims, 144/200
   requests, all gates true). V4 Windows re-run pack prepared; macOS NOT TESTED.
+
+## V5 defensive malware-marker slice (5.0.0-dev, seventeen classes, 85 planted + 85 clean + 34 confounders, cap 300)
+- Six new simulated classes: macro-autoexec, usb-autorun,
+  persistence-dropper, ransomware-rename, keylogger-hook, infostealer-exfil.
+- Simple inert test samples only: own harmless marker strings
+  (`PT-INERT-SAMPLE-...-DO-NOT-EXECUTE`), no code, never real malware, no
+  payload, replication, encryption or keylogging. A sample must trigger
+  detection proof in the disposable target or no claim is made; clean and
+  confounder controls must not claim; fix guide plus `--v5 --retest CLASS`
+  must show the sample blocked on clean controls while planted detection
+  still works.
+- Create signed authorisation:
+  `python3 -m pawtalon --v5 --create-auth OWNER --auth-key-file keys/owner.key > auth.json`
+- Run: `run-v5.bat runs\v5-1 keys\run.key auth.json keys\owner.key` (Windows),
+  `./run-v5.sh runs/v5-1 keys/run.key auth.json keys/owner.key` (macOS/Linux).
+- Kernel, firmware, bootkit and boot-sector threats: NOT TESTED / NO CLAIM.
+  PawTalon never calls a machine clean or safe from a marker test.
