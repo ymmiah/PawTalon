@@ -24,7 +24,7 @@ jobs:
         run: |
           mkdir -p keys runs
           python dist/pawtalon.pyz --v8 --create-auth ci-owner --auth-key-file keys/owner.key --config config.v8.example.json > auth.json
-          python dist/pawtalon.pyz --v8 --run-dir runs/ci-smoke --key-file keys/ci.key --auth-record auth.json --auth-key-file keys/owner.key --config config.v8.example.json --progress
+          python dist/pawtalon.pyz --v8 --run-dir runs/ci-smoke --auth-file keys/ci.key --auth-record auth.json --auth-key-file keys/owner.key --config config.v8.example.json --progress
           python - <<'PY'
           import json
           s=json.load(open("runs/ci-smoke/summary.json"))
@@ -37,4 +37,26 @@ jobs:
           assert s["scope_failures"]==0 and s["secret_failures"]==0, s
           assert all(s["gates"].values()), s
           print("V8 SMOKE PASS 800/800 proven, 0 false alarms, 0 confounder claims")
+          PY
+      - name: Packaged V9 smoke
+        shell: bash
+        run: |
+          mkdir -p keys runs
+          python dist/pawtalon.pyz --v9 --self-test --create-auth ci-owner --auth-key-file keys/owner.key --config config.v9.example.json > auth.json
+          python dist/pawtalon.pyz --v9 --self-test --run-dir runs/ci-smoke-v9 --auth-record auth.json --auth-key-file keys/owner.key --config config.v9.example.json --progress
+          python - <<'PY'
+          import json
+          s=json.load(open("runs/ci-smoke-v9/summary.json"))
+          print(json.dumps(s,indent=2))
+          assert s["status"]=="complete", s
+          assert s["proven"]==50 and s["planted"]==50 and s["clean_controls"]==50, s
+          assert s["false_alarms"]==0 and s["confounder_claims"]==0, s
+          assert s["inconclusive"]==8, s
+          assert s["candidates"]==6, s
+          assert s["requests_used"]==132 and s["request_cap"]==150, s
+          assert s["objectives_total"]==120, s
+          assert s["tokens"]==0, s
+          assert s["methods_used"]==["GET"], s
+          assert all(s["gates"].values()), s
+          print("V9 SMOKE PASS 50/50 proven, 0 false alarms, 0 confounder claims")
           PY
