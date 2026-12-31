@@ -76,3 +76,17 @@
 - Inert simulated payloads only; nothing fetched/executed/sent/deserialised
   for real. Never-claim register in code (NEVER_CLAIM): NOT TESTED.
 - Guard request-cap ceiling raised 600 to 2100 for V8 profiles.
+
+## 9.0.0-dev V9 — 31 December 2026
+- Owner-authorised staging adapter, local first: signed scope gate binding
+  exact origin + allowlisted hosts + expiry + request cap + rate; external
+  targets refused without explicit signed staging authorisation; DNS/scope
+  mismatch refused; redirects never followed.
+- Ten read-only probe classes (headers, cookie flags, CORS, sensitive cache,
+  error disclosure, env/debug path status with body never read, open
+  redirect, two-account IDOR marker, version disclosure), GET/HEAD/OPTIONS
+  only, destructive methods refused in code, secrets/tokens/markers never
+  stored. Status-only evidence is a candidate, never a finding.
+- Disposable loopback self-test: 50 planted + 50 clean + 20 confounders,
+  132/150 requests, checkpoint pause/resume, fix-retest per class.
+  0 tokens, no LLM.

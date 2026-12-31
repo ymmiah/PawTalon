@@ -170,3 +170,36 @@ Passphrase mode is not rollback-proof against whole-folder copies (anchor and sa
   `python3 -m pawtalon --v8 --create-auth OWNER --auth-key-file keys/owner.key > auth.json`
 - Run: `run-v8.bat runs\v8-1 keys\run.key auth.json keys\owner.key` (Windows),
   `./run-v8.sh runs/v8-1 keys/run.key auth.json keys/owner.key` (macOS/Linux).
+
+## V9 owner-authorised staging adapter (9.0.0-dev, ten read-only probe classes)
+- First real-target slice, local first: localhost / private-LAN target you
+  run, or a staging URL you own explicitly authorised in the signed record
+  with `--staging`. External targets without that signed staging record are
+  refused. Never production, never someone else's site. The signature proves
+  the operator holds the owner key; it does not by itself prove target
+  ownership, so only ever sign for targets you own.
+- Scope gate: signed authorisation binds the exact origin, exact allowlisted
+  hosts (no wildcards), scope, expiry (max 30 days), request cap and rate.
+  DNS/scope mismatch is refused (staging host resolving to a private address,
+  or local host resolving public). Redirects are never followed.
+- Read-only probes only (GET/HEAD/OPTIONS; destructive methods refused in
+  code): security headers, cookie flags, CORS reflection, sensitive cache,
+  error disclosure, env path status, debug path status, open redirect,
+  IDOR with two owner test accounts + private marker, version disclosure.
+  Env/debug bodies are never read or stored; cookie values, account tokens
+  and markers are never stored (tokens/marker via environment variables).
+- No proof, no claim: a bare 200 on `/.env` is a candidate, never a finding.
+  Every proven finding ships fix guidance and a retest (fix, rerun the same
+  probe in a fresh run folder; verdict must become not_found).
+- Self-test (disposable loopback server, planted/clean/confounders):
+  `python3 -m pawtalon --v9 --self-test --create-auth OWNER --auth-key-file keys/owner.key > auth.json`
+  then `python3 -m pawtalon --v9 --self-test --run-dir runs/v9-1 --key-file keys/run.key --auth-record auth.json --auth-key-file keys/owner.key --config config.v9.fast-local.example.json`
+- Staging you own:
+  `python3 -m pawtalon --v9 --staging --target-url https://staging.example.com --create-auth OWNER --auth-key-file keys/owner.key > auth.json`
+  then set `PT_A`, `PT_B`, `PT_MARKER_B` in the environment and run
+  `./run-v9.sh runs/v9-staging keys/run.key auth.json keys/owner.key`
+  (add `--account-a-env PT_A --account-b-env PT_B --marker-b-env PT_MARKER_B --idor-path /records/TEST-B` for the IDOR probe).
+- Fix-retest controls: `python3 -m pawtalon --v9 --retest CLASS`.
+- 0 tokens, no LLM or AI API needed. Limits plain: ten read-only probe
+  classes only; no authenticated crawling, no form submission, no injection
+  payloads against real targets in V9.
