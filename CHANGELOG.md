@@ -68,3 +68,11 @@
 - Covers the 14 audit checks with existing classes; deterministic local
   logic, 0 tokens, no LLM/AI API needed, disposable target only.
 - Guard request-cap ceiling raised 400 to 600 for V7 profiles.
+
+## 8.0.0-dev V8 — 31 December 2026
+- 160 classes (V7 34 + image-20 + 106 gap-audit simulated classes across
+  web/API/cloud/container/container orchestration/CI/supply-chain/mobile/AI/messaging),
+  800/800/320 objectives, 2076/2100 requests, 0 tokens, no LLM.
+- Inert simulated payloads only; nothing fetched/executed/sent/deserialised
+  for real. Never-claim register in code (NEVER_CLAIM): NOT TESTED.
+- Guard request-cap ceiling raised 600 to 2100 for V8 profiles.

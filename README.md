@@ -154,3 +154,19 @@ Passphrase mode is not rollback-proof against whole-folder copies (anchor and sa
 - Run: `run-v7.bat runs\v7-1 keys\run.key auth.json keys\owner.key` (Windows),
   `./run-v7.sh runs/v7-1 keys/run.key auth.json keys/owner.key` (macOS/Linux).
 - Fix-retest: `python3 -m pawtalon --v7 --retest CLASS`.
+
+## V8 wide simulated slice (8.0.0-dev, 160 classes, 800 planted + 800 clean + 320 confounders, cap 2100)
+- Image-20 checks plus 106 gap-audit classes (web/API, cloud, container,
+  container orchestration, CI/supply-chain, mobile, AI, messaging) added to V7's 34.
+  Own words, inert simulated payloads only in the disposable local target:
+  nothing fetched, executed, sent, deserialised or parsed externally.
+  No real exploit, DoS or malware. 0 tokens, no LLM or AI API needed.
+- Each class: 5 planted + 5 clean + 2 confounders, proof marker or no
+  claim, fix guide, `--v8 --retest CLASS` blocked proof.
+- Never-claim NOT TESTED: boot sector, kernel, firmware, bootkit, real
+  memory corruption, CPU side channels, rowhammer, DMA, live-network
+  spoofing/hijack/downgrade, hardware supply chain, real malware, live DoS.
+- Create signed authorisation:
+  `python3 -m pawtalon --v8 --create-auth OWNER --auth-key-file keys/owner.key > auth.json`
+- Run: `run-v8.bat runs\v8-1 keys\run.key auth.json keys\owner.key` (Windows),
+  `./run-v8.sh runs/v8-1 keys/run.key auth.json keys/owner.key` (macOS/Linux).
