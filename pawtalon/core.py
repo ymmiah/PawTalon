@@ -11,12 +11,22 @@ from .verifier import verify_certificate, proof_hmac
 def h(obj): return hashlib.sha256(json.dumps(obj, sort_keys=True).encode()).hexdigest()
 
 class Guard:
-    def __init__(self, cap=100, rate=2.0, deadline_s=600):
+    # Legacy cap ceiling: every version up to V9 fits in 2100 requests, and
+    # the shared Guard refuses anything above that by default. A version
+    # whose plan genuinely needs more must opt in explicitly per call site
+    # with max_cap (V10 only: its 2244-request plan, ceiling 2500). Raising
+    # the shared default again would silently weaken every older version's
+    # validation -- that is what broke test_guard_cap_validated in CI run
+    # 53157238767, where 2101 stopped raising after the ceiling moved.
+    DEFAULT_MAX_CAP = 2100
+    def __init__(self, cap=100, rate=2.0, deadline_s=600, max_cap=DEFAULT_MAX_CAP):
         if isinstance(deadline_s, bool) or not isinstance(deadline_s, (int, float)) \
                 or not math.isfinite(deadline_s) or deadline_s <= 0:
             raise ValueError("guard: deadline must be finite and positive")
-        if isinstance(cap, bool) or not isinstance(cap, int) or not (1 <= cap <= 2500):
-            raise ValueError("guard: cap must be integer 1..2500")
+        if isinstance(max_cap, bool) or not isinstance(max_cap, int) or max_cap < 1:
+            raise ValueError("guard: max_cap must be a positive integer")
+        if isinstance(cap, bool) or not isinstance(cap, int) or not (1 <= cap <= max_cap):
+            raise ValueError(f"guard: cap must be integer 1..{max_cap}")
         if isinstance(rate, bool) or not isinstance(rate, (int, float)) \
                 or not math.isfinite(rate) or rate <= 0:
             raise ValueError("guard: rate must be finite and positive")

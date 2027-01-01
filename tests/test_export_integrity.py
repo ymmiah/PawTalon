@@ -62,6 +62,15 @@ class MediumRegressions(unittest.TestCase):
     def test_guard_cap_validated(self):
         for bad in (float("nan"), float("inf"), "100", True, 2.5, 0, -1, 2101):
             with self.assertRaises(ValueError): Guard(cap=bad)
+    def test_guard_cap_ceiling_is_per_version_opt_in(self):
+        # Default ceiling stays at the legacy 2100: V10's 2500 must not
+        # leak into the shared Guard for older versions.
+        with self.assertRaises(ValueError): Guard(cap=2500)
+        # V10 opts in explicitly; its ceiling is still enforced.
+        g = Guard(cap=2500, max_cap=2500); self.assertEqual(g.cap, 2500)
+        with self.assertRaises(ValueError): Guard(cap=2501, max_cap=2500)
+        for bad_max in ("2500", True, 2.5, 0, -1):
+            with self.assertRaises(ValueError): Guard(cap=10, max_cap=bad_max)
     def test_unsafe_destination_and_stale_bundle(self):
         base = tempfile.mkdtemp(); run = os.path.join(base, "run")
         run_trial(run, authorisation="owner-approved local disposable")

@@ -227,10 +227,23 @@ CLEAN_STATUS.update({c: 403 for c in V8_NEW})
 CLEAN_STATUS.update({c: 403 for c in V10_NEW})
 # expected requests: V8 2076 + 14 new one-request classes*12 = 2244 <= cap 2500
 # V10 speed: disposable local target only; pacing gentle 3/s, standard 10/s, fast-local 50/s;
-# deadline and proof rules unchanged; cap raised for the wider class set.
-PROFILES = {"gentle": {"cap": 2500, "rate": 3.0, "deadline_s": 900},
-            "standard": {"cap": 2500, "rate": 10.0, "deadline_s": 600},
-            "fast-local": {"cap": 2500, "rate": 50.0, "deadline_s": 300}}
+# proof rules unchanged; cap raised for the wider class set (V10 opts into
+# the 2500 Guard ceiling explicitly -- see Guard.DEFAULT_MAX_CAP).
+# Deadline scaling (CI run 53157238767: Windows hit "guard: time budget
+# reached" at the inherited flat 300s fast-local deadline): a deadline must
+# cover the pacing floor plus per-objective compute, and both grow with the
+# workload. Measured on Linux 2027-01-01: one full fast-local run took
+# 130.5s, of which ~44.9s is pacing (2244 requests at 50/s), leaving
+# ~85.6s compute over 2088 objectives ~= 41ms/objective. The budget below
+# allows 250ms/objective (~6x the measured Linux compute, covering slower
+# Windows CI fsync/AV costs) on top of the pacing floor, rounded up to the
+# next 50s: deadline = ceil((2244/rate + 2088*0.25) / 50) * 50.
+#   gentle     (3/s):  748.0 + 522 = 1270 -> 1300
+#   standard  (10/s):  224.4 + 522 =  746 ->  750
+#   fast-local(50/s):   44.9 + 522 =  567 ->  600
+PROFILES = {"gentle": {"cap": 2500, "rate": 3.0, "deadline_s": 1300},
+            "standard": {"cap": 2500, "rate": 10.0, "deadline_s": 750},
+            "fast-local": {"cap": 2500, "rate": 50.0, "deadline_s": 600}}
 
 def objectives():
     objs = []
@@ -598,8 +611,14 @@ class V10Checkpoint:
         self.state["saves"] = self.state.get("saves", 0) + 1
         self.state["integrity"] = self._integrity(self.state)
         prev = os.path.join(self.dir, "checkpoint.prev.json")
-        if os.path.exists(self.path):
-            with open(self.path, "rb") as f: safe_write(prev, f.read())
+        if os.path.exists(self.path) and not os.path.islink(self.path):
+            # Rotate by rename, not by copy: the previous generation's bytes
+            # are identical either way, but a copy rewrites (and fsyncs) a
+            # checkpoint that grows to several MB on every one of 2091
+            # saves -- O(n^2) written bytes, a real cost on Windows CI.
+            # Rename is atomic; if the new write then fails, prev still
+            # holds the last good generation for restore.
+            os.replace(self.path, prev)
         safe_write(self.path, json.dumps(self.state, indent=2, sort_keys=True))
 
 def _validate_calibration(calib):
@@ -1164,7 +1183,8 @@ def run_v10(run_dir, auth_record=None, owner_key=None, max_objectives=None, conf
         elapsed0 = ck.state.get("elapsed_s", 0); remaining = cfg["deadline_s"] - elapsed0
         if remaining <= 0: raise PawtalonError("time budget used up", "start a fresh run")
         target = V10Target(markers, writes); base = target.start()
-        guard = Guard(cap=cfg["cap"], rate=cfg["rate"], deadline_s=remaining)
+        guard = Guard(cap=cfg["cap"], rate=cfg["rate"], deadline_s=remaining,
+                      max_cap=2500)  # V10 plan needs 2244 requests: explicit opt-in above the legacy 2100 ceiling
         guard.used = ck.state["requests"]; total = len(objs)
         try:
             for obj in objs:
@@ -1589,7 +1609,8 @@ def retest_v10(class_name, config=None):
     writes = {o["id"]: "PT-WRITE-" + secrets.token_hex(8) for o in objectives() if o["class"] in WRITE_CLASSES}
     expected = _expected(markers, writes)
     target = V10Target(markers, writes); base = target.start()
-    guard = Guard(cap=cfg["cap"], rate=cfg["rate"], deadline_s=cfg["deadline_s"])
+    guard = Guard(cap=cfg["cap"], rate=cfg["rate"], deadline_s=cfg["deadline_s"],
+                  max_cap=2500)  # V10 plan needs 2244 requests: explicit opt-in above the legacy 2100 ceiling
     results = {"clean_proven": 0, "clean_total": 0, "planted_detected": 0,
                "planted_total": 0, "confounder_claims": 0, "confounder_total": 0}
     try:

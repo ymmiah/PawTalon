@@ -100,3 +100,19 @@
 - Shared Guard cap ceiling raised 2100 -> 2500 (earlier profiles unchanged).
 - Never-claim register now 19 (added real-phishing-campaign,
   real-sim-swap-carrier, live-evil-twin).
+
+## V10 CI fix — 1 January 2027 (run 53157238767)
+- Guard cap ceiling is per-version again: shared default back to 2100
+  (2101 raises, as the older regression test expects); V10 opts into 2500
+  explicitly at its two Guard call sites, ceiling still enforced there.
+- V10 profile deadlines scale with workload (pacing floor + 250ms/objective
+  compute allowance, ~6x the 41ms/objective measured on Linux): gentle
+  900->1300, standard 600->750, fast-local 300->600. Fixes Windows
+  "guard: time budget reached".
+- Checkpoint previous generation now rotates by atomic rename instead of a
+  full copy write+fsync per save (V2 timed save and V10 checkpoint):
+  identical prev bytes, half the write/fsync cycles per save. Fixes the
+  Windows V2 checkpoint_write_ms_avg 72.43ms failure against the unchanged
+  50ms threshold (Linux median 1.39ms before, 1.25ms after, 5 runs each).
+- Full suite 16/16 modules PASS; packaged V10 smoke 870/870, 0/0,
+  2244/2500, all gates true.

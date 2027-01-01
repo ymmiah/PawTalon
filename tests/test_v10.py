@@ -47,6 +47,15 @@ class TestRegister(unittest.TestCase):
     def test_no_llm_needed_config_tokens_zero(self):
         cfg=load_v10_config(raw=FAST); self.assertEqual(cfg["tokens"],0); self.assertEqual(cfg["cap"],2500)
         with self.assertRaises(PawtalonError): load_v10_config(raw=dict(FAST,tokens=1))
+    def test_deadlines_scale_with_workload(self):
+        # Deadline must cover pacing floor (2244 requests at profile rate)
+        # plus per-objective compute allowance (2088 objectives x 0.25s,
+        # ~6x the 41ms/objective measured on Linux). Flat inherited 300s
+        # fast-local deadline failed on Windows CI: time budget reached.
+        for name,rate in (("gentle",3.0),("standard",10.0),("fast-local",50.0)):
+            cfg=load_v10_config(raw=dict(FAST,profile=name))
+            self.assertGreaterEqual(cfg["deadline_s"],2244/rate+2088*0.25,(name,cfg))
+        self.assertEqual(load_v10_config(raw=FAST)["deadline_s"],600)
     def test_signed_auth_required(self):
         tmp=tempfile.mkdtemp(); k=load_owner_key(os.path.join(tmp,"o.key"),create=True)
         rec=make_authorisation("owner",time.time()+3600,k); rec["owner"]="attacker"
