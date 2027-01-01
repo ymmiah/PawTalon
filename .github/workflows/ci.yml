@@ -24,7 +24,7 @@ jobs:
         run: |
           mkdir -p keys runs
           python dist/pawtalon.pyz --v8 --create-auth ci-owner --auth-key-file keys/owner.key --config config.v8.example.json > auth.json
-          python dist/pawtalon.pyz --v8 --run-dir runs/ci-smoke --auth-key-file keys/ci.key --auth-record auth.json --auth-key-file keys/owner.key --config config.v8.example.json --progress
+          python dist/pawtalon.pyz --v8 --run-dir runs/ci-smoke --key-file keys/ci.key --auth-record auth.json --auth-key-file keys/owner.key --config config.v8.example.json --progress
           python - <<'PY'
           import json
           s=json.load(open("runs/ci-smoke/summary.json"))
@@ -43,7 +43,7 @@ jobs:
         run: |
           mkdir -p keys runs
           python dist/pawtalon.pyz --v9 --self-test --create-auth ci-owner --auth-key-file keys/owner.key --config config.v9.example.json > auth.json
-          python dist/pawtalon.pyz --v9 --self-test --run-dir runs/ci-smoke-v9 --auth-record auth.json --auth-key-file keys/owner.key --config config.v9.example.json --progress
+          python dist/pawtalon.pyz --v9 --self-test --run-dir runs/ci-smoke-v9 --key-file keys/ci.key --auth-record auth.json --auth-key-file keys/owner.key --config config.v9.example.json --progress
           python - <<'PY'
           import json
           s=json.load(open("runs/ci-smoke-v9/summary.json"))
