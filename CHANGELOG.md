@@ -90,3 +90,13 @@
 - Disposable loopback self-test: 50 planted + 50 clean + 20 confounders,
   132/150 requests, checkpoint pause/resume, fix-retest per class.
   0 tokens, no LLM.
+
+## 10.0.0-dev V10 — 1 January 2027
+- 174 classes: +14 from the Types-of-Cyberattacks image (social-engineering
+  detection simulated, password spraying, SIM-swap change, inert
+  cryptojacking/malvertising markers, MITM cert/TLS, session hijack,
+  DNS spoofing, DDoS simulated rate only). 870/870 proven, 0 false alarms,
+  0/348 confounder claims, 2244/2500 requests on Linux + packaged smoke.
+- Shared Guard cap ceiling raised 2100 -> 2500 (earlier profiles unchanged).
+- Never-claim register now 19 (added real-phishing-campaign,
+  real-sim-swap-carrier, live-evil-twin).

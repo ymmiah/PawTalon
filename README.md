@@ -203,3 +203,21 @@ Passphrase mode is not rollback-proof against whole-folder copies (anchor and sa
 - 0 tokens, no LLM or AI API needed. Limits plain: ten read-only probe
   classes only; no authenticated crawling, no form submission, no injection
   payloads against real targets in V9.
+
+## V10 cyberattacks-image slice (10.0.0-dev, 174 classes, 870 planted + 870 clean + 348 confounders, cap 2500)
+- The Types-of-Cyberattacks image (24 labels, own words) mapped: 14 new
+  inert simulated classes — phishing-message, smishing-message,
+  vishing-script, pretexting-lure, baiting-media, bec-payment-request,
+  password-spraying, sim-swap-account-change, cryptojacking-miner,
+  malvertising-ad, mitm-cert-tls, session-hijack, ddos-rate-simulated,
+  dns-spoofing. The rest were already covered or never-claim.
+- Social-engineering classes are detection simulations only: structured
+  flags + fake .invalid markers. No lure copy, nothing sent, no real
+  credentials. DDoS is simulated rate counts only, no load generated.
+- Evil Twin live and live DoS stay NEVER-CLAIM NOT TESTED.
+- Each class: 5 planted + 5 clean + 2 confounders, proof marker or no
+  claim, fix guide, `--v10 --retest CLASS` blocked proof. 0 tokens, no LLM.
+- Create signed authorisation:
+  `python3 -m pawtalon --v10 --create-auth OWNER --auth-key-file keys/owner.key > auth.json`
+- Run: `run-v10.bat runs\v10-1 keys\run.key auth.json keys\owner.key` (Windows),
+  `./run-v10.sh runs/v10-1 keys/run.key auth.json keys/owner.key` (macOS/Linux).
