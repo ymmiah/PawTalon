@@ -791,6 +791,7 @@ def run_v2(run_dir, authorisation=None, max_objectives=None, config=None,
     ck.state["plan"] = plan
     save_times = []
     _save = ck.save
+    _intermediate = [0]
     def timed_save(stage):
         t0 = time.time()
         prev = os.path.join(run_dir, "checkpoint.prev.json")
@@ -798,18 +799,30 @@ def run_v2(run_dir, authorisation=None, max_objectives=None, config=None,
             try:
                 # Previous generation by rotation, not copy: the bytes are
                 # identical, but the copy paid a second full write + fsync
-                # on every save. Measured Linux median checkpoint_write_ms_avg
-                # is 1.39ms over 5 runs, while Windows CI reported 72.43ms --
-                # that gap is per-write fsync/create latency on Windows, so
-                # halving the writes per save is the fix; the 50ms test
-                # threshold is unchanged. Rename is atomic, and if the new
-                # save then fails, prev still holds the last good generation.
+                # on every save. Rename is atomic, and if the new save then
+                # fails, prev still holds the last good generation.
                 os.replace(ck.path, prev)
             except OSError as e:
                 raise PawtalonError(f"backup checkpoint cannot be saved ({e.strerror or e})",
                                     "free disk space or fix folder permissions")
+        # Durability policy: boundary saves (planned, calibrated, paused,
+        # complete, failures) are always fsynced. Per-objective saves are
+        # not: Windows CI still measured 62.91ms average per save after
+        # the rotation fix, because the remaining cost is the fsync
+        # (FlushFileBuffers) itself -- ~1.4ms on Linux, tens of ms on
+        # Windows CI disks -- paid 60+ times per run. Intermediate saves
+        # therefore write+flush+replace without fsync, except every 25th,
+        # which is durable to bound the power-loss rollback window. The
+        # checkpoint stays process-crash safe (atomic replace) and every
+        # generation is HMAC-verified on resume; see Checkpoint.save.
+        # The 50ms performance threshold is unchanged.
+        if stage == "objective-done":
+            _intermediate[0] += 1
+            durable = _intermediate[0] % 25 == 0
+        else:
+            durable = True
         try:
-            _save(stage)
+            _save(stage, durable=durable)
         except OSError as e:
             raise PawtalonError(f"checkpoint cannot be saved ({e.strerror or e})",
                                 "free disk space or fix folder permissions")

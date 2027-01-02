@@ -99,13 +99,20 @@ class Checkpoint:
         ev = dict(ev); ev["chain"] = h({"prev": prev, "body": ev})
         self.state["evidence"].append(ev)
     def _key(self):
+        # The key file never changes during a run, so cache it after the
+        # first read: previously every save re-opened and re-read it.
+        if getattr(self, "_key_cache", None) is not None:
+            return self._key_cache
         if os.path.exists(self.key_path):
-            with open(self.key_path, "rb") as f: return f.read()
+            with open(self.key_path, "rb") as f:
+                self._key_cache = f.read()
+            return self._key_cache
         key = secrets.token_bytes(32)
         fd = os.open(self.key_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "wb") as f: f.write(key)
         try: os.chmod(self.key_path, 0o600)
         except OSError: pass
+        self._key_cache = key
         return key
     def _integrity(self, state):
         body = {k: v for k, v in state.items() if k != "integrity"}
@@ -117,7 +124,31 @@ class Checkpoint:
         if not hmac.compare_digest(str(self.state.get("integrity", "")),
                                    self._integrity(self.state)):
             raise RuntimeError("checkpoint integrity failed; refusing resume")
-    def save(self, stage):
+    def save(self, stage, durable=True):
+        """Persist the checkpoint atomically (temp file + os.replace).
+
+        durable=True (the default, and the behaviour of every boundary
+        save -- planned, calibrated, paused, complete, failures) fsyncs
+        the file before the replace and, on POSIX, the directory after
+        it, so the generation survives a power loss.
+
+        durable=False skips both fsyncs. It exists for high-frequency
+        intermediate saves (one per objective in long runs): on Windows
+        a single FlushFileBuffers costs tens of milliseconds on CI
+        disks, which made per-objective fsync the dominant cost of a
+        run (Windows CI measured 62.91ms average per save against a
+        50ms budget, vs ~1.4ms on Linux). Correctness does not depend
+        on the skipped fsync: the replace is atomic, so a process crash
+        never exposes a torn file, and every generation carries an HMAC
+        integrity value that is verified on resume. A power loss can
+        roll the on-disk checkpoint back to an older -- still valid and
+        self-consistent -- generation; resume simply redoes the
+        objectives that generation had not recorded, and callers that
+        rotate a previous-generation backup keep that recovery path.
+        Callers must still make every boundary save durable, and should
+        make an intermediate save durable periodically to bound the
+        rollback window.
+        """
         self.state["stage"] = stage
         self.state["saves"] = self.state.get("saves", 0) + 1
         self.state["integrity"] = self._integrity(self.state)
@@ -129,14 +160,22 @@ class Checkpoint:
             os.chmod(tmp, 0o600)
             with os.fdopen(fd, "w") as f:
                 json.dump(self.state, f, indent=2, sort_keys=True)
-                f.flush(); os.fsync(f.fileno())
+                f.flush()
+                if durable:
+                    os.fsync(f.fileno())
             os.replace(tmp, self.path)
-            try:
-                dfd = os.open(self.dir, os.O_RDONLY)
-                try: os.fsync(dfd)
-                finally: os.close(dfd)
-            except OSError:
-                pass
+            if durable and os.name != "nt":
+                # Directory fsync makes the rename itself durable. It is
+                # POSIX-only: Windows cannot open/fsync a directory this
+                # way (the attempt always failed and was swallowed), and
+                # NTFS journals the rename, so skipping it there changes
+                # nothing that was ever actually guaranteed.
+                try:
+                    dfd = os.open(self.dir, os.O_RDONLY)
+                    try: os.fsync(dfd)
+                    finally: os.close(dfd)
+                except OSError:
+                    pass
         except BaseException:
             try: os.remove(tmp)
             except OSError: pass

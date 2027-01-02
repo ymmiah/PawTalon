@@ -177,6 +177,47 @@ class V2(unittest.TestCase):
         self.assertEqual(p["requests_per_objective"], 1.2)
         self.assertIsNotNone(p["max_rss"])
 
+    def test_checkpoint_intermediate_saves_skip_fsync(self):
+        # Windows CI measured 62.91ms average per checkpoint save against
+        # the 50ms budget: the cost is the fsync (FlushFileBuffers) paid
+        # on every per-objective save. Intermediate saves must skip it;
+        # boundary saves must keep it; a non-durable save must still
+        # leave a complete, integrity-verifiable checkpoint on disk.
+        import pawtalon.core as core
+        from unittest import mock
+        d = tempfile.mkdtemp()
+        ck = core.Checkpoint(d)
+        real_fsync = os.fsync
+        calls = [0]
+        def counting(fd):
+            calls[0] += 1
+            return real_fsync(fd)
+        with mock.patch("os.fsync", counting):
+            ck.save("objective-done", durable=False)
+            self.assertEqual(calls[0], 0)
+            ck.save("complete")
+            self.assertGreaterEqual(calls[0], 1)
+        reloaded = core.Checkpoint(d)  # verifies HMAC + chain on load
+        self.assertEqual(reloaded.state["stage"], "complete")
+        self.assertEqual(reloaded.state["saves"], 2)
+
+    def test_checkpoint_run_fsync_count_bounded(self):
+        # Over a full V2 run, fsync calls (checkpoint + all outputs)
+        # must stay far below the checkpoint save count: before the
+        # durability policy, every one of the 60+ saves fsynced.
+        from unittest import mock
+        real_fsync = os.fsync
+        calls = [0]
+        def counting(fd):
+            calls[0] += 1
+            return real_fsync(fd)
+        with mock.patch("os.fsync", counting):
+            r = run_v2(self.run_dir(), authorisation=AUTH,
+                       rate_override=FAST, test_mode=True)
+        saves = r["performance"]["checkpoint_saves_this_invocation"]
+        self.assertGreater(saves, 60)
+        self.assertLess(calls[0], saves)
+
     def test_max_rss_windows_peak_working_set(self):
         # Windows has no resource module: _max_rss must use psapi
         # GetProcessMemoryInfo PeakWorkingSetSize, not return None.
